@@ -1,0 +1,21 @@
+.pairing .pair-brand {
+  align-self: stretch;
+}
+.pairing .pair-theme {
+  display: grid;
+  place-items: center;
+  margin-left: auto;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+}
+.pairing .pair-theme:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.pairing .pair-theme:is(:hover, :active) {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}

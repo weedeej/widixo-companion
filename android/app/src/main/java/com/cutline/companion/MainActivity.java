@@ -10,8 +10,10 @@ import android.os.Build;
 import android.os.Bundle;
 import android.net.Uri;
 import android.provider.Settings;
+import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
@@ -38,6 +40,9 @@ public final class MainActivity extends Activity {
     private final ExecutorService events = Executors.newSingleThreadExecutor();
     private final ExecutorService commands = Executors.newFixedThreadPool(4);
     private final ExecutorService transfers = Executors.newSingleThreadExecutor();
+    private static final String LIGHT_THEME = "lightTheme";
+    private boolean lightTheme;
+    private FrameLayout frame;
     private WebView browser;
     private Desktop desktop;
     private Documents pending;
@@ -48,10 +53,11 @@ public final class MainActivity extends Activity {
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override protected void onCreate(Bundle state) {
+        lightTheme = getPreferences(MODE_PRIVATE).getBoolean(LIGHT_THEME, false);
+        if (lightTheme) setTheme(R.style.AppThemeLight);
         super.onCreate(state);
         desktop = new Desktop(this);
-        FrameLayout frame = new FrameLayout(this);
-        frame.setBackgroundColor(getColor(R.color.background));
+        frame = new FrameLayout(this);
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
             frame.setOnApplyWindowInsetsListener((view, insets) -> {
@@ -62,7 +68,6 @@ public final class MainActivity extends Activity {
             });
         }
         browser = new WebView(this);
-        browser.setBackgroundColor(getColor(R.color.background));
         WebSettings settings = browser.getSettings();
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
@@ -85,6 +90,7 @@ public final class MainActivity extends Activity {
 
         frame.addView(browser, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         setContentView(frame);
+        applyAppearance(lightTheme);
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
@@ -103,7 +109,39 @@ public final class MainActivity extends Activity {
                 handled -> { if (!"true".equals(handled)) moveTaskToBack(true); });
     }
 
+    // The signed editor owns the preference. Mirror it for the native insets
+    // and the next cold start, without reloading the connected WebView.
+    @SuppressWarnings("deprecation")
+    private void applyAppearance(boolean light) {
+        if (isDestroyed() || isFinishing()) return;
+        if (light != lightTheme) {
+            lightTheme = light;
+            getPreferences(MODE_PRIVATE).edit().putBoolean(LIGHT_THEME, light).apply();
+        }
+        int color = getColor(light ? R.color.background_light : R.color.background);
+        frame.setBackgroundColor(color);
+        browser.setBackgroundColor(color);
+        if (Build.VERSION.SDK_INT < 35) {
+            getWindow().setStatusBarColor(color);
+            getWindow().setNavigationBarColor(color);
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController controller = getWindow().getInsetsController();
+            int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                    | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            if (controller != null) controller.setSystemBarsAppearance(light ? mask : 0, mask);
+        } else {
+            View decor = getWindow().getDecorView();
+            int mask = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            int flags = decor.getSystemUiVisibility();
+            decor.setSystemUiVisibility(light ? flags | mask : flags & ~mask);
+        }
+    }
+
     private final class Bridge {
+        @JavascriptInterface public void setLightTheme(boolean light) {
+            runOnUiThread(() -> applyAppearance(light));
+        }
         @JavascriptInterface public void request(String id, String action, String json) {
             try {
                 JSONObject args = new JSONObject(json);
@@ -200,7 +238,8 @@ public final class MainActivity extends Activity {
     private void prompt(NativeUpdate update) {
         if (isDestroyed() || isFinishing() || waitingForPermission != null) return;
         boolean allowed = getPackageManager().canRequestPackageInstalls();
-        new AlertDialog.Builder(this)
+        new AlertDialog.Builder(this, lightTheme ? android.R.style.Theme_Material_Light_Dialog_Alert
+                : android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle("Update Widixo to " + update.apk.version + "?")
                 .setMessage("Your paired desktop has a new Android companion. "
                         + (allowed ? "Android will ask you to confirm installation."

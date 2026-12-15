@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowRight, Check, LockKeyhole, Monitor, Smartphone, Wifi } from 'lucide-react'
+import { ArrowRight, Check, LockKeyhole, Monitor, Moon, Smartphone, Sun, Wifi } from 'lucide-react'
 import '@fontsource-variable/inter/index.css'
 import { native, phoneBridge } from '@widixo/core/ui/phone'
 import { Wordmark } from '@widixo/core/ui/Brand'
+import { setTheme, useTheme } from '@widixo/core/ui/theme'
+import './appearance'
 import {
   browserRequest,
   checkStatus,
@@ -13,12 +15,16 @@ import {
 } from '@widixo/core/ui/browser'
 import { browserName, BrowserInstall, webCompanion } from '@widixo/core/ui/browser-install'
 import '@widixo/core/ui/connect.css'
+import '@widixo/core/ui/theme-light.css'
+import './pair-theme.css'
 
 const container = document.getElementById('root')!
 const root = createRoot(container)
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const request = webCompanion ? browserRequest : native
 function Connect() {
+  const light = useTheme() === 'light'
+  const modeLabel = light ? 'Switch to dark mode' : 'Switch to light mode'
   const [address, setAddress] = useState('')
   const [name, setName] = useState(browserName)
   const [busy, setBusy] = useState(true)
@@ -146,6 +152,15 @@ function Connect() {
       <div className="pair-shell">
         <div className="pair-brand">
           <Wordmark size={34} />
+          <button
+            type="button"
+            className="pair-theme"
+            title={modeLabel}
+            aria-label={modeLabel}
+            onClick={() => setTheme(light ? 'dark' : 'light')}
+          >
+            {light ? <Moon size={20} /> : <Sun size={20} />}
+          </button>
         </div>
         <section className="pair-form">
           <div className="pair-art" aria-hidden>

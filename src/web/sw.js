@@ -1,11 +1,11 @@
 // The desktop owns all edits and serves the current editor on every launch.
 // Never cache pairing, commands, media, library contents or editor sessions.
-const cacheName = 'cutline-offline-v1'
+const cacheName = 'cutline-offline-v2'
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(cacheName)
-      .then((cache) => cache.addAll(['/offline.html', '/icon-192.png']))
+      .then((cache) => cache.addAll(['/offline.html', '/icon-192.png', '/touch.js']))
       .then(() => self.skipWaiting()),
   )
 })
@@ -29,7 +29,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin || request.method !== 'GET') return
   if (request.mode === 'navigate' && ['/', '/index.html'].includes(url.pathname)) {
     event.respondWith(fetch(request).catch(() => caches.match('/offline.html')))
-  } else if (url.pathname === '/icon-192.png') {
-    event.respondWith(fetch(request).catch(() => caches.match('/icon-192.png')))
+  } else if (['/icon-192.png', '/touch.js'].includes(url.pathname)) {
+    event.respondWith(fetch(request).catch(() => caches.match(url.pathname)))
   }
 })

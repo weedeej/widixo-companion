@@ -61,7 +61,14 @@ export async function buildWeb() {
     <link rel="apple-touch-icon" href="/icon-180.png">`,
     ),
   )
-  for (const file of ['sw.js', 'offline.html', 'touch.css', 'touch.js']) {
+  // Keep both offline logos available without adding another host route.
+  const light = await readFile('node_modules/@widixo/core/assets/icon-light.svg')
+  const offline = await readFile(new URL('../src/web/offline.html', import.meta.url), 'utf8')
+  await writeFile(
+    root + 'offline.html',
+    offline.replace('icon-light.svg', 'data:image/svg+xml;base64,' + light.toString('base64')),
+  )
+  for (const file of ['sw.js', 'touch.css', 'touch.js']) {
     await writeFile(root + file, await readFile(new URL('../src/web/' + file, import.meta.url)))
   }
 }

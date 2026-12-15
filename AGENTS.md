@@ -6,6 +6,17 @@ Use the sibling widixo-core checkout for shared UI and editing contracts. Refres
 
 Run npm run android to build the sideload APK. The local signing key defaults to android/.signing/debug.jks. Keep that key private and preserve it across upgrades.
 
+## Build and release
+
+For a completed product change, deliver a verified build unless the user narrows the scope. Skip version bumps, builds and restarts for documentation, instructions or tests alone unless requested.
+
+1. Coordinate the next unused patch version and lockfiles with ../widixo-desktop. Match the version, `cutline.androidVersionCode` and `cutline.bridge` in both manifests. Bump the Android code for native shell or bridge changes. Bump the bridge when the editor needs an incompatible native API.
+2. Refresh changed sibling packages with `npm ci` in affected consumers, companion before desktop. Confirm the existing Android keystore and shared update signing key are available before building.
+3. Follow ../widixo-desktop/AGENTS.md for the complete release. Its `npm run companion` command builds the APK here and packages the signed host and PWA. Create the companion ZIP separately. Use `npm run android` here for an APK-only request.
+4. Check the APK signature against the previous release and verify the changed pairing, UI or update behavior. Check that the kit includes the matching APK and complete host folder. State whether a physical device was tested.
+
+Review and commit task changes separately in each affected repo. Push to the configured branches, verify the remote commits and check working trees for leftover changes. Preserve unrelated edits and repository visibility. Link verified deliverables and report any unfinished checks. Include the APK, versioned Windows launcher and kit ZIP for a combined release.
+
 ## Testing
 
 Run only targeted behavior checks for the change at hand. Do not run or save a full test suite or its output. Select individual test cases or a focused test file. Keep successful output to a short summary and inspect only the relevant failure details. Reuse passing results while the behavior and its dependencies are unchanged.

@@ -1,0 +1,78 @@
+apply plugin: 'com.android.application'
+
+def signingKey = System.getenv('WIDIXO_ANDROID_KEYSTORE')
+def testKey = rootProject.file(signingKey ?: '.signing/debug.jks')
+if (signingKey && !testKey.isFile()) throw new GradleException('Restore the configured Android signing keystore.')
+def generateTestKey = tasks.register('generateTestKey', Exec) {
+    onlyIf { !testKey.exists() }
+    doFirst { testKey.parentFile.mkdirs() }
+    commandLine new File(System.getProperty('java.home'), 'bin/keytool'), '-genkeypair',
+            '-keystore', testKey, '-storetype', 'JKS', '-storepass', 'android',
+            '-keypass', 'android', '-alias', 'androiddebugkey', '-keyalg', 'RSA',
+            '-keysize', '2048', '-validity', '10000', '-dname', 'CN=Widixo Test'
+}
+
+def ui = rootProject.file('../dist/ui')
+def publicKey = rootProject.file('../dist/web-key.der')
+def releaseInfo = new groovy.json.JsonSlurper().parse(rootProject.file('../package.json'))
+def uiVersion = releaseInfo.version
+def (major, minor, patch) = uiVersion.tokenize('.').collect { it.toLong() }
+def revision = major * 100000000L + minor * 10000L + patch
+def packaged = layout.buildDirectory.dir('generated/assets/cutline')
+def checkUi = tasks.register('checkUi') {
+    doLast {
+        if (!new File(ui, 'index.html').isFile() || !publicKey.isFile()) {
+            throw new GradleException('Run npm run build in the repository root before building Android.')
+        }
+    }
+}
+def packageUi = tasks.register('packageUi', Sync) {
+    dependsOn checkUi
+    from(ui) { into 'web' }
+    from(publicKey)
+    into packaged
+}
+
+android {
+    namespace 'com.cutline.companion'
+    compileSdk 36
+    buildToolsVersion '35.0.0'
+
+    defaultConfig {
+        applicationId 'com.cutline.companion'
+        minSdk 26
+        targetSdk 36
+        // Bump versionCode only for native shell or bridge changes.
+        versionCode releaseInfo.cutline.androidVersionCode
+        versionName uiVersion
+        buildConfigField 'long', 'UI_REVISION', revision.toString() + 'L'
+        buildConfigField 'int', 'UI_BRIDGE', releaseInfo.cutline.bridge.toString()
+    }
+    buildFeatures { buildConfig true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    signingConfigs {
+        debug { storeFile testKey }
+    }
+    buildTypes {
+        sideload {
+            initWith release
+            debuggable false
+            signingConfig signingConfigs.debug
+        }
+    }
+    sourceSets {
+        main.assets.srcDir packaged
+    }
+}
+
+tasks.named('preBuild').configure { dependsOn packageUi }
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20250517'
+}
+tasks.matching { it.name in ['validateSigningDebug', 'validateSigningSideload'] }.configureEach {
+    dependsOn generateTestKey
+}

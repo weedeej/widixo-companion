@@ -1,0 +1,12 @@
+/* Cover nested scroll containers too. The rail and scrubber keep their
+   more specific touch-action rules for pointer-driven editing. */
+* {
+  touch-action: manipulation;
+  touch-action: pan-x pan-y;
+}
+
+/* Safari can zoom the entire page when a smaller field receives focus.
+   The pairing form already uses 17px text. */
+#root .phone-editor :is(input, select, textarea, [contenteditable='true']) {
+  font-size: max(16px, 1rem);
+}

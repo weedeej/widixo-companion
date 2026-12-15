@@ -1,0 +1,26 @@
+<img src="docs/icon.png" width="72" height="72" alt="Widixo">
+
+# Widixo Companion
+
+The Android app and installable web companion control a paired [Widixo desktop](https://github.com/weedeej/widixo-desktop). The host stores the project and handles assistant work, media analysis, custom scripts and renders. The standalone browser editor is a separate application.
+
+## Build
+
+Check out [widixo-core](https://github.com/weedeej/widixo-core) beside this repository. Use Node.js 22.16 or newer. Run `npm ci` after sibling package changes. The companion consumes the shared editor, asset resolver, scene model and brand from `@widixo/core`.
+
+    npm ci
+    npm run build
+
+For Android, install JDK 21, Android SDK platform 36 and Build Tools 35.0.0. Set `ANDROID_HOME`, then run `npm run android`. Find the result in `release/Widixo-Companion.apk`.
+
+## Updates
+
+Keep the existing Android application ID and signing key for upgrades. Set `WIDIXO_ANDROID_KEYSTORE` to the existing local test keystore before building on another checkout. Without an override, new development installations generate an ignored `android/.signing/debug.jks`. This sideload configuration is for testing.
+
+The desktop and companion must use the same `WIDIXO_RELEASE_KEY` or the shared default in the user profile. Build a signed local kit with the desktop project’s `npm run companion` command. The Android shell checks the host for signed UI updates after pairing.
+
+## Web companion (PWA)
+
+Start the web companion in desktop Settings, open the address shown on the trusted network and approve the matching code on the host. Use the browser install action to add the app to the home screen. The desktop packages this repository’s pairing entry, manifest, service worker and icons.
+
+See [Android setup and editing](android/README.md) for pairing details. The [desktop guide](https://github.com/weedeej/widixo-desktop#web-companion-pwa) covers certificates.

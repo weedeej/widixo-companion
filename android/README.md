@@ -36,9 +36,11 @@ Try “Select the three opening shots,” “Show the second clip in the Inspect
 
 Use `$` to select an enabled skill and `@` to choose media, clips or an approved MCP server for a request. Browse skills by category in **Settings → Skills**. Use the desktop to install skill packages and manage MCP servers, including OAuth sign-in, bearer tokens and custom headers.
 
-Tap the model name below the Assistant message box to choose reasoning and speed. Tap **Save** and wait for the desktop to confirm. Both screens share those settings. The desktop sends the next request using your choices. See Assistant controls for defaults and usage.
+Tap the gear in the Assistant message box to open model, reasoning and speed controls on the right. Tap **Save** to apply them on both devices. Tap **+** for commands, skills and mentions.
 
-Custom scripts and Remotion compositions run on the paired desktop after approval there. Install Node.js and npm on the host for custom compositions. Standard timeline rendering does not need Docker.
+The access mode appears below the message box. Only the desktop can change it. **Request approval** asks on the desktop before each custom script or composition. **Full access** skips these prompts, including for paired requests. Install Node.js and npm on the host for custom compositions. Standard timeline rendering does not need Docker.
+
+Use **Library → Media → Import URL** to add a direct HTTPS audio, video or image link. The desktop downloads a copy into the project. Assistant can also import signed media links from mentioned MCP tools.
 
 Repeated assistant actions share a count. Tap the row for details. On the timeline, tap a track label to edit the whole track or a gold keyframe to jump to its Motion settings.
 

@@ -6,6 +6,8 @@ Use the sibling widixo-core checkout for shared UI and editing contracts. Refres
 
 Run npm run android to build the sideload APK. The local signing key defaults to android/.signing/debug.jks. Keep that key private and preserve it across upgrades.
 
+Always follow the current design scheme for UI primitives and components. Reuse the shared components, theme tokens and interaction styles in both light and dark modes.
+
 ## Build and release
 
 For a completed product change, deliver a verified build unless the user narrows the scope. Skip version bumps, builds and restarts for documentation, instructions or tests alone unless requested.

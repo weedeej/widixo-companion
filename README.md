@@ -4,6 +4,8 @@
 
 The Android app and installable web companion control a paired [Widixo desktop](https://github.com/weedeej/widixo-desktop). The host stores the project and handles assistant work, media analysis, custom scripts and renders. The standalone browser editor is a separate application.
 
+In Assistant, tap **New Line** to insert a line break and **Send** to submit. The first playable change opens the timeline's **Agent** tab. You can switch tabs while the edit continues. Scroll up in chat and choose **Load older conversation** to read earlier messages.
+
 ## Build
 
 Check out [widixo-core](https://github.com/weedeej/widixo-core) beside this repository. Use Node.js 22.16 or newer. Run `npm ci` after sibling package changes. The companion consumes the shared editor, asset resolver, scene model and brand from `@widixo/core`.

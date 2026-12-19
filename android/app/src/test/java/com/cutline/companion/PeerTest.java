@@ -2,15 +2,15 @@ package com.cutline.companion;
 
 import org.junit.Test;
 
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertThrows;
 
 public final class PeerTest {
-    @Test public void acceptsLocalAndRoutedDesktopAuthorities() {
+    @Test public void acceptsLocalAndRoutedDesktopAuthorities() throws Exception {
         for (String address : new String[] {
                 "127.0.0.1:49461", "192.168.1.10:49461", "100.64.21.8:49461", "203.0.113.44:443",
                 "studio:49461", "studio-1.example.org:49461", "[2001:db8::1]:65535"
-        }) assertTrue(address, Peer.validAddress(address));
+        }) assertNotNull(address, Peer.fresh(address));
     }
 
     @Test public void rejectsInvalidOrAmbiguousDestinations() {
@@ -19,6 +19,6 @@ public final class PeerTest {
                 "a@host:443", "host:443/", "host/path:443", "host?q:443", "host#:443", "host :443",
                 "-host:443", "a..b:443", "10.1:443", "192.168.01.1:443", "256.0.0.1:1",
                 "::1:443", "[::1%25eth0]:49461", "[ab:::1]:443", "host\\path:443"
-        }) assertFalse(address, Peer.validAddress(address));
+        }) assertThrows(address, IllegalArgumentException.class, () -> Peer.fresh(address));
     }
 }

@@ -19,3 +19,8 @@
 .pairing .pair-theme:is(:hover, :active) {
   background: color-mix(in srgb, currentColor 8%, transparent);
 }
+@media (prefers-reduced-motion: no-preference) {
+  .pairing :is(.pair-code, .pair-error) {
+    animation: control-enter var(--motion-enter) var(--ease-out);
+  }
+}

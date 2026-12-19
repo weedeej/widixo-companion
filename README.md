@@ -25,4 +25,8 @@ The desktop and companion must use the same `WIDIXO_RELEASE_KEY` or the shared d
 
 Start the web companion in desktop Settings, open the address shown on the trusted network and approve the matching code on the host. Use the browser install action to add the app to the home screen. The desktop packages this repository’s pairing entry, manifest, service worker and icons.
 
+For a trusted external host, use the dedicated HTTPS address configured on the desktop with `WIDIXO_COMPANION_WEB_ORIGIN`. The companion still requires a live paired server. The desktop guide covers [reverse proxy setup](https://github.com/weedeej/widixo-desktop#external-hosts).
+
+Manage **Skills** and **MCP servers** from Settings on either companion. For package installs, connections, reconnects and new tool grants, review the request on the desktop. The host stores credentials and handles OAuth sign-in.
+
 See [Android setup and editing](android/README.md) for pairing details. The [desktop guide](https://github.com/weedeej/widixo-desktop#web-companion-pwa) covers certificates.

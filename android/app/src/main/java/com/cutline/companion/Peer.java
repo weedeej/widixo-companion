@@ -2,6 +2,8 @@ package com.cutline.companion;
 
 import java.io.IOException;
 import java.net.Proxy;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
@@ -23,7 +25,7 @@ import javax.net.ssl.X509TrustManager;
 /** A single desktop identity. Its TLS policy never changes global HTTPS defaults. */
 final class Peer {
     private static final Pattern ADDRESS = Pattern.compile(
-            "([0-9]{1,3})\\.([0-9]{1,3})\\.([0-9]{1,3})\\.([0-9]{1,3}):([0-9]{1,5})");
+            "([A-Za-z0-9.-]{1,253}|\\[[0-9A-Fa-f:.]+\\]):([1-9][0-9]{0,4})");
     final String address;
     final String token;
     private final CertificatePin pin;
@@ -36,7 +38,7 @@ final class Peer {
     }
 
     Peer(String address, String token, String savedPin) throws GeneralSecurityException {
-        if (!validAddress(address)) throw new IllegalArgumentException("Enter a local IPv4 address and port.");
+        if (!validAddress(address)) throw new IllegalArgumentException("Enter a desktop hostname or IP address and port.");
         if (!token.matches("[0-9a-f]{64}") || (savedPin != null && !savedPin.matches("[0-9a-f]{64}")))
             throw new IllegalArgumentException("Invalid saved pairing. Connect again.");
         this.address = address;
@@ -47,21 +49,28 @@ final class Peer {
         sockets = context.getSocketFactory();
     }
 
-    private static boolean validAddress(String address) {
+    // Only an authority, never a URL or userinfo. DNS names and routed IPs
+    // still authenticate with the exact desktop certificate and pairing code.
+    static boolean validAddress(String address) {
         Matcher match = ADDRESS.matcher(address);
-        if (!match.matches()) return false;
-        int[] ip = new int[4];
-        for (int i = 0; i < ip.length; i++) {
-            String part = match.group(i + 1);
-            ip[i] = Integer.parseInt(part);
-            if (ip[i] > 255 || !Integer.toString(ip[i]).equals(part)) return false;
+        if (!match.matches() || Integer.parseInt(match.group(2)) > 65535) return false;
+        String host = match.group(1);
+        if (host.matches("[0-9.]+")) {
+            String[] parts = host.split("\\.", -1);
+            if (parts.length != 4) return false;
+            for (String part : parts) {
+                if (!part.matches("0|[1-9][0-9]{0,2}") || Integer.parseInt(part) > 255) return false;
+            }
+        } else if (!host.startsWith("[")) {
+            for (String label : host.split("\\.", -1)) {
+                if (!label.matches("[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?")) return false;
+            }
         }
-        int port = Integer.parseInt(match.group(5));
-        return port > 0 && port <= 65535 && (ip[0] == 10
-                || (ip[0] == 172 && ip[1] >= 16 && ip[1] <= 31)
-                || (ip[0] == 192 && ip[1] == 168)
-                || (ip[0] == 100 && ip[1] >= 64 && ip[1] <= 127)
-                || (ip[0] == 127 && ip[1] == 0 && ip[2] == 0 && ip[3] == 1));
+        try {
+            return new URI("https://" + address).parseServerAuthority().getHost() != null;
+        } catch (URISyntaxException e) {
+            return false;
+        }
     }
 
     String fingerprint() {

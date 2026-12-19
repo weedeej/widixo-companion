@@ -1,6 +1,6 @@
 {
   "name": "@widixo/companion",
-  "version": "0.10.5",
+  "version": "0.10.6",
   "description": "Widixo paired Android and installable web client",
   "private": true,
   "license": "UNLICENSED",
@@ -15,7 +15,7 @@
   "productName": "Widixo",
   "cutline": {
     "bridge": 1,
-    "androidVersionCode": 10
+    "androidVersionCode": 11
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

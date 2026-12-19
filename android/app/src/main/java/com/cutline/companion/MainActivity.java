@@ -16,6 +16,7 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebChromeClient;
@@ -36,6 +37,7 @@ import javax.net.ssl.SSLException;
 public final class MainActivity extends Activity {
     private static final int PICK_DOCUMENT = 1;
     private static final int INSTALL_PERMISSION = 2;
+    private static final int PICK_SKILL = 3;
     private final ExecutorService pairing = Executors.newSingleThreadExecutor();
     private final ExecutorService events = Executors.newSingleThreadExecutor();
     private final ExecutorService commands = Executors.newFixedThreadPool(4);
@@ -46,6 +48,8 @@ public final class MainActivity extends Activity {
     private WebView browser;
     private Desktop desktop;
     private Documents pending;
+    private ValueCallback<Uri[]> skillPicker;
+    private Peer skillPeer;
     private WebBundles web;
     private SignedUpdate.Apk offer;
     private NativeUpdate waitingForPermission;
@@ -81,6 +85,29 @@ public final class MainActivity extends Activity {
         web = new WebBundles(getNoBackupFilesDir().toPath().resolve("editor"), getAssets()::open);
         browser.setWebViewClient(new LocalWeb(web, desktop));
         browser.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
+                                                       FileChooserParams params) {
+                if (view != browser || !LocalWeb.HOME.equals(view.getUrl()) || pending != null
+                        || skillPicker != null || params.getMode() != FileChooserParams.MODE_OPEN) return false;
+                boolean markdown = false;
+                for (String type : params.getAcceptTypes()) {
+                    if (".md".equals(type) || "text/markdown".equals(type)) markdown = true;
+                }
+                if (!markdown) return false;
+                skillPicker = callback;
+                try {
+                    skillPeer = desktop.requireConnected();
+                    // Many Android document providers report .md as text/plain or
+                    // application/octet-stream. The editor checks the selected file.
+                    startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                            .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), PICK_SKILL);
+                } catch (Exception unavailable) {
+                    finishSkill(null);
+                    notice("Couldn’t open the Markdown picker.");
+                }
+                return true;
+            }
+
             @Override public Bitmap getDefaultVideoPoster() {
                 // Avoid the WebView play glyph obscuring the editor during a seek.
                 return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
@@ -273,7 +300,7 @@ public final class MainActivity extends Activity {
 
     private void pick(Documents files) {
         if (isDestroyed()) return;
-        if (pending != null) {
+        if (pending != null || skillPicker != null) {
             reply(files.requestId, false, "Finish choosing a file first.");
             return;
         }
@@ -286,8 +313,27 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private void finishSkill(Uri uri) {
+        ValueCallback<Uri[]> callback = skillPicker;
+        skillPicker = null;
+        skillPeer = null;
+        if (callback != null) callback.onReceiveValue(uri == null ? null : new Uri[]{uri});
+    }
+
     @Override protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
+        if (code == PICK_SKILL) {
+            Uri selected = result == RESULT_OK && data != null ? data.getData() : null;
+            try {
+                if (selected == null || !"content".equals(selected.getScheme())
+                        || !LocalWeb.HOME.equals(browser.getUrl()) || skillPeer != desktop.requireConnected())
+                    selected = null;
+            } catch (java.io.IOException disconnected) {
+                selected = null;
+            }
+            finishSkill(selected);
+            return;
+        }
         if (code == INSTALL_PERMISSION && waitingForPermission != null) {
             NativeUpdate update = waitingForPermission;
             waitingForPermission = null;
@@ -342,6 +388,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        finishSkill(null);
         browser.removeCallbacks(watchdog);
         pairing.shutdownNow();
         events.shutdownNow();

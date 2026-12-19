@@ -72,7 +72,7 @@ function Connect() {
           .replace(/^https:\/\//i, '')
           .replace(/\/$/, '')
         const { code } = await native('connect', {
-          address: value.includes(':') ? value : value + ':49461',
+          address: value.includes(':') && !value.endsWith(']') ? value : value + ':49461',
         })
         if (current !== attempt.current) return
         setCode(code)
@@ -127,7 +127,7 @@ function Connect() {
       report(
         webCompanion || /^(Invalid|Enter|Another|Pairing|Use )/.test(message)
           ? message
-          : 'Can’t reach Widixo. Check the address and Wi-Fi, then reconnect when the host is running.',
+          : 'Can’t reach Widixo. Check the address and network, then reconnect when the host is running.',
       )
       setCode('')
     } finally {
@@ -232,8 +232,8 @@ function Connect() {
               ) : (
                 <>
                   <p>
-                    On the same Wi-Fi, open <b>Settings</b> in Widixo on your computer. Search for{' '}
-                    <b>companion</b> and choose <b>Start host</b>.
+                    Open <b>Settings</b> in Widixo on your computer. Search for <b>companion</b> and
+                    choose <b>Start host</b>.
                   </p>
                   <label htmlFor="host-address">Desktop address</label>
                   <input
@@ -244,7 +244,7 @@ function Connect() {
                     id="host-address"
                     enterKeyHint="go"
                     value={address}
-                    placeholder="192.168.1.20:49461"
+                    placeholder="desktop.example.org:49461"
                     readOnly={saved || busy}
                     onChange={(e) => setAddress(e.target.value)}
                   />

@@ -39,6 +39,7 @@ public final class MainActivity extends Activity {
     private static final int INSTALL_PERMISSION = 2;
     private static final int PICK_SKILL = 3;
     private final ExecutorService pairing = Executors.newSingleThreadExecutor();
+    private final ProjectNotifications notifications = new ProjectNotifications(this);
     private final ExecutorService events = Executors.newSingleThreadExecutor();
     private final ExecutorService commands = Executors.newFixedThreadPool(4);
     private final ExecutorService transfers = Executors.newSingleThreadExecutor();
@@ -190,7 +191,12 @@ public final class MainActivity extends Activity {
                         return true;
                     });
                     case "call" -> submit(commands, id, () -> desktop.command(args));
-                    case "events" -> submit(events, id, () -> desktop.events(args.getLong("since")));
+                    case "events" -> submit(events, id, () -> {
+                        long since = args.getLong("since");
+                        JSONObject batch = (JSONObject) desktop.events(since);
+                        notifications.receive(batch, since);
+                        return batch;
+                    });
                     case "upload", "save" -> {
                         Documents files = new Documents(id, desktop.requireConnected(), action, args);
                         runOnUiThread(() -> pick(files));
@@ -378,12 +384,14 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onPause() {
+        notifications.background(desktop);
         browser.onPause();
         super.onPause();
     }
 
     @Override protected void onResume() {
         super.onResume();
+        notifications.foreground();
         browser.onResume();
     }
 
@@ -391,6 +399,7 @@ public final class MainActivity extends Activity {
         finishSkill(null);
         browser.removeCallbacks(watchdog);
         pairing.shutdownNow();
+        notifications.close();
         events.shutdownNow();
         commands.shutdownNow();
         transfers.shutdownNow();

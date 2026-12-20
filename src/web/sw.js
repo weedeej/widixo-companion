@@ -1,5 +1,15 @@
 // The desktop owns all edits and serves the current editor on every launch.
 // Never cache pairing, commands, media, library contents or editor sessions.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    const editor = windows.find((client) => ['/', '/index.html'].includes(new URL(client.url).pathname))
+    if (editor) await editor.focus()
+    else await self.clients.openWindow('/')
+  })())
+})
+
 const cacheName = 'cutline-offline-v2'
 self.addEventListener('install', (event) => {
   event.waitUntil(

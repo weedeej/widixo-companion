@@ -10,10 +10,12 @@ In Assistant, tap **New Line** to insert a line break and **Send** to submit. Th
 
 ## Build
 
-Check out [widixo-core](https://github.com/weedeej/widixo-core) beside this repository. Use Node.js 22.16 or newer. Run `npm ci` after sibling package changes. The companion consumes the shared editor, asset resolver, scene model and brand from `@widixo/core`.
+Check out [widixo-core](https://github.com/weedeej/widixo-core) beside this repository. Both clients build with Companion and Core alone. Use Node.js 22.16 or newer and repeat `npm ci` after Core changes.
 
     npm ci
     npm run build
+
+The build writes the shared Companion editor to `dist/ui` and the installable web shell to `dist/web`. The PWA uses the editor assets from `dist/ui/assets`. Both clients connect to a running Desktop host for editing.
 
 For Android, install JDK 21, Android SDK platform 36 and Build Tools 35.0.0. Set `ANDROID_HOME`, then run `npm run android`. Find the result in `release/Widixo-Companion.apk`.
 
@@ -21,11 +23,11 @@ For Android, install JDK 21, Android SDK platform 36 and Build Tools 35.0.0. Set
 
 Keep the existing Android application ID and signing key for upgrades. Set `WIDIXO_ANDROID_KEYSTORE` to the existing local test keystore before building on another checkout. Without an override, new development installations generate an ignored `android/.signing/debug.jks`. This sideload configuration is for testing.
 
-The desktop and companion must use the same `WIDIXO_RELEASE_KEY` or the shared default in the user profile. Build a signed local kit with the desktop project’s `npm run companion` command. The Android shell checks the host for signed UI updates after pairing.
+To distribute the PWA and signed Android updates with a Desktop host, run `npm run companion` in the sibling Desktop checkout. For updates, both projects must use the same `WIDIXO_RELEASE_KEY` or the shared default in the user profile. Android checks for a signed UI update after pairing and uses its bundled or previously verified editor when the host has no update.
 
 ## Web companion (PWA)
 
-Start the web companion in desktop Settings, open the address shown on the trusted network and approve the matching code on the host. Use the browser install action to add the app to the home screen. The desktop packages this repository’s pairing entry, manifest, service worker and icons.
+Use a Desktop host that includes the PWA. Start the web companion in desktop Settings, open the address shown on the trusted network and approve the matching code on the host. Use the browser install action to add the app to the home screen.
 
 For a trusted external host, use the dedicated HTTPS address configured on the desktop with `WIDIXO_COMPANION_WEB_ORIGIN`. The companion still requires a live paired server. The desktop guide covers [reverse proxy setup](https://github.com/weedeej/widixo-desktop#external-hosts).
 

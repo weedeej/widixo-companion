@@ -1,10 +1,12 @@
 import { Resvg } from '@resvg/resvg-js'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
 
 // Web-only resources stay outside the signed Android web bundle. The hashed
-// editor scripts, fonts and styles are shared by all three clients.
+// editor scripts, fonts and styles in dist/ui serve both Companion clients.
 export async function buildWeb() {
-  const root = 'dist/web/'
+  const root = fileURLToPath(new URL('../dist/web/', import.meta.url))
+  await rm(root, { recursive: true, force: true })
   await mkdir(root, { recursive: true })
   const html = await readFile('dist/ui/index.html', 'utf8')
   const icon = await readFile('node_modules/@widixo/core/assets/icon.svg', 'utf8')

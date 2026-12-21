@@ -4,6 +4,8 @@
 
 The Android app and installable web companion control a paired [Widixo desktop](https://github.com/weedeej/widixo-desktop). The host stores the project and handles assistant work, media analysis, custom scripts and renders. The standalone browser editor is a separate application.
 
+The companion uses the provider selected on Desktop. You can change the active model from the composer. Manage API connections on Desktop or Web. Provider keys never travel to the paired phone.
+
 In Assistant, tap **New Line** to insert a line break and **Send** to submit. The first playable change opens the timeline's **Agent** tab. You can switch tabs while the edit continues. Scroll up in chat and choose **Load older conversation** to read earlier messages.
 
 ## Build

@@ -1,10 +1,13 @@
 package com.cutline.companion;
 
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.net.Uri;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Toast;
 
 import java.io.ByteArrayInputStream;
 import java.io.FilterInputStream;
@@ -32,9 +35,23 @@ final class LocalWeb extends WebViewClient {
     }
 
     @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+        // Only a tapped npm package link may leave the signed editor. The foreign
+        // page must never load in the WebView that owns the native bridge.
+        Uri uri = request.getUrl();
+        if (request.isForMainFrame() && request.hasGesture() && request.getMethod().equals("GET")
+                && HOME.equals(view.getUrl())
+                && uri.toString().matches("https://www[.]npmjs[.]com/package/(?:@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*")) {
+            try {
+                view.getContext().startActivity(new Intent(Intent.ACTION_VIEW, uri)
+                        .addCategory(Intent.CATEGORY_BROWSABLE));
+            } catch (ActivityNotFoundException | SecurityException unavailable) {
+                Toast.makeText(view.getContext(), "Couldn’t open the browser.", Toast.LENGTH_SHORT).show();
+            }
+            return true;
+        }
         // The UI reloads its single packaged document after forget/reconnect.
         return !request.isForMainFrame() || !request.getMethod().equals("GET")
-                || !HOME.equals(request.getUrl().toString());
+                || !HOME.equals(uri.toString());
     }
 
     @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {

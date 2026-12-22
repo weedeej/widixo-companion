@@ -17,6 +17,7 @@ import javax.net.ssl.HttpsURLConnection;
 final class Desktop {
     private final SavedHost saved;
     private Peer pairing;
+    private boolean awaitingApproval;
     private volatile Peer connected;
 
     Desktop(Context context) {
@@ -33,7 +34,8 @@ final class Desktop {
         switch (action) {
             case "resume":
                 try {
-                    pairing = connected == null ? saved.read() : connected;
+                    pairing = connected == null ? saved.read().latest() : connected;
+                    awaitingApproval = false;
                 } catch (Exception unavailable) {
                     forget();
                     throw new IOException("Pairing couldn’t be restored. Connect to the desktop again.");
@@ -44,27 +46,56 @@ final class Desktop {
                 Peer candidate = Peer.fresh(args.getString("address").trim());
                 json(candidate, "/pair", new JSONObject().put("name", Build.MODEL), 10000);
                 pairing = candidate;
+                awaitingApproval = true;
                 connected = null;
                 return new JSONObject().put("code", candidate.pairingCode());
             case "status":
                 if (pairing == null) return new JSONObject().put("status", "denied");
-                JSONObject state = (JSONObject) json(pairing, "/status", null, 12000);
+                JSONObject state;
+                try {
+                    state = status(pairing);
+                } catch (IOException failure) {
+                    String presented = Peer.changedFingerprint(failure);
+                    if (presented == null) throw failure;
+                    connected = null;
+                    // No request can leave the failed TLS handshake. Use a new
+                    // connection with the exact saved pin and its own token.
+                    Peer profile = awaitingApproval ? null : saved.read().match(pairing.address, presented);
+                    if (profile == null) {
+                        return new JSONObject().put("status", "denied").put("certificateChanged", true);
+                    }
+                    pairing = profile;
+                    state = status(profile);
+                }
                 String status = state.getString("status");
                 if (status.equals("connected") && connected != pairing) {
                     connected = pairing;
+                    awaitingApproval = false;
                     try {
-                        saved.remember(pairing);
+                        Pairings profiles = saved.read();
+                        profiles.remember(pairing);
+                        saved.write(profiles);
                     } catch (Exception unavailable) {
-                        saved.clear();
                         state.put("temporary", true);
                     }
                 } else if (status.equals("denied")) {
-                    forget();
+                    Peer denied = pairing;
+                    connected = null;
+                    pairing = null;
+                    awaitingApproval = false;
+                    Pairings profiles = saved.read();
+                    profiles.forget(denied);
+                    saved.write(profiles);
                 }
                 return state;
             case "disconnect":
                 Peer old = pairing;
-                forget();
+                if (awaitingApproval) {
+                    pairing = null;
+                    awaitingApproval = false;
+                } else {
+                    forget();
+                }
                 if (old != null) {
                     try {
                         json(old, "/disconnect", new JSONObject(), 3000);
@@ -78,9 +109,14 @@ final class Desktop {
         }
     }
 
+    private static JSONObject status(Peer peer) throws Exception {
+        return (JSONObject) json(peer, "/status", null, 12000);
+    }
+
     private void forget() {
         connected = null;
         pairing = null;
+        awaitingApproval = false;
         saved.clear();
     }
 

@@ -78,7 +78,7 @@ function Connect() {
         setCode(code)
       }
       while (current === attempt.current) {
-        const state: PairStatus = first ?? (await request('status'))
+        const state: PairStatus & { certificateChanged?: boolean } = first ?? (await request('status'))
         first = undefined
         if (current !== attempt.current) return
         if (state.status === 'connected') {
@@ -113,6 +113,14 @@ function Connect() {
           report('Another device is using Widixo. Reconnect when it disconnects.')
           return
         }
+        if (!webCompanion && state.certificateChanged) {
+          showSaved(false)
+          setCode('')
+          report(
+            'The desktop certificate changed. If you switched profiles, verify the address and tap Connect to compare codes again.',
+          )
+          return
+        }
         if (state.status !== 'pending') {
           showSaved(false)
           throw new Error('Pairing ended. Start a new request and approve it on the desktop.')
@@ -124,10 +132,12 @@ function Connect() {
       if (current !== attempt.current) return
       const message = e instanceof Error ? e.message : String(e)
       if (e instanceof HostUnavailable) showSaved(true)
+      if (!webCompanion && message.startsWith('Couldn’t verify this desktop.')) showSaved(false)
       report(
-        webCompanion || /^(Invalid|Enter|Another|Pairing|Use )/.test(message)
+        webCompanion ||
+          /^(Invalid|Enter|Another|Pairing|Use |Couldn’t verify this desktop\.)/.test(message)
           ? message
-          : 'Can’t reach Widixo. Check the address and network, then reconnect when the host is running.',
+          : 'Can’t reach Widixo. Start the host in the active desktop profile and check the address and network.',
       )
       setCode('')
     } finally {

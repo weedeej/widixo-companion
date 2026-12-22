@@ -77,6 +77,22 @@ final class Peer {
         return pin.sha256;
     }
 
+    static final class ProfileChanged extends CertificateException {
+        final String fingerprint;
+
+        ProfileChanged(String fingerprint) {
+            super("Desktop certificate changed. Pair again.");
+            this.fingerprint = fingerprint;
+        }
+    }
+
+    static String changedFingerprint(Throwable failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof ProfileChanged changed) return changed.fingerprint;
+        }
+        return null;
+    }
+
     String pairingCode() throws GeneralSecurityException {
         MessageDigest hash = MessageDigest.getInstance("SHA-256");
         hash.update(pin.leaf);
@@ -137,9 +153,12 @@ final class Peer {
                     // Only /pair can initiate this handshake. Capture once, before HTTP sends a body.
                     leaf = chain[0].getEncoded();
                     sha256 = hex(MessageDigest.getInstance("SHA-256").digest(leaf));
-                } else if (!matches(chain[0])) {
-                    throw new CertificateException("Desktop certificate changed. Pair again.");
+                } else {
+                    String presented = hex(MessageDigest.getInstance("SHA-256").digest(chain[0].getEncoded()));
+                    if (!presented.equals(sha256)) throw new ProfileChanged(presented);
                 }
+            } catch (ProfileChanged changed) {
+                throw changed;
             } catch (GeneralSecurityException e) {
                 throw new CertificateException(e.getMessage(), e);
             }

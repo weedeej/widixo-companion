@@ -16,7 +16,9 @@ Follow the [companion setup](../README.md) to build the Android package. The des
 4. Leave the desktop running. Both devices see the same active project, including changes, history and assistant messages. The preview position, selection and active panel can differ. The paired phone can switch projects, change edits, access media and use the linked Codex account. Manage sign-in on the computer.
 5. Enable **Start this host when Widixo opens** to restart the host automatically on the same adapter and IP. **Stop host** disables auto-start and retains trusted devices. **Forget** removes a specific trusted device. **Disconnect** on the phone forgets its host. Only one Android or web companion can be connected at a time. If the adapter or address changes, start the host manually and pair again as needed.
 
-If connection fails, check the address and adapter. A guest network may isolate devices. On Windows, check that the updated Widixo app can receive TCP connections on your trusted private network. Keep the host off public networks. Use TCP passthrough for a routed address. Android pins the exact desktop certificate, so a reverse proxy that terminates TLS will fail the pairing check. After a host certificate change, verify the new desktop and pair again.
+Guest and signed-in profiles have separate host settings and certificates. After switching profiles, start the host in the active profile. If you expected the switch, verify the address, tap **Connect** and compare the codes. Choose **Trust and connect** in each profile to reconnect automatically at the same address. If a certificate changes unexpectedly, verify the desktop before pairing. **Forget this host** clears the saved profiles on this phone.
+
+If connection fails, check the address and adapter. A guest network may isolate devices. On Windows, check that the updated Widixo app can receive TCP connections on your trusted private network. Keep the host off public networks. Use TCP passthrough for a routed address. Android pins the exact desktop certificate, so a reverse proxy that terminates TLS will fail the pairing check.
 
 ## Automatic interface updates
 
@@ -41,6 +43,8 @@ In **Settings → MCP servers**, choose **Add server** and enter an HTTPS endpoi
 Tap the gear in the Assistant message box to open model, reasoning and speed controls on the right. Tap **Save** to apply them on both devices. Tap **+** for commands, skills and mentions.
 
 The access mode appears below the message box. Only the desktop can change it. **Request approval** asks on the desktop before each custom script or composition. **Full access** skips these prompts, including for paired requests. Install Node.js and npm on the host for custom compositions. Standard timeline rendering does not need Docker.
+
+Review assistant HTTP requests on the desktop, including requests from a paired phone. Choose **Allow once** for the displayed request or **Allow always** to let the assistant send future requests to the same origin without asking again. This covers all paths on that protocol, hostname and port for the active desktop profile. To reset all remembered origins, choose **Settings → Data sharing → Clear HTTP approvals** on the desktop.
 
 Use **Library → Media → Import URL** to add a direct HTTPS audio, video or image link. The desktop downloads a copy into the project. Assistant can also import signed media links from mentioned MCP tools.
 

@@ -38,25 +38,29 @@ final class SavedHost {
         return generator.generateKey();
     }
 
-    Peer read() throws Exception {
+    Pairings read() throws Exception {
         if (saved.contains("address")) {
             // A pre-0.6 pairing is rewritten in the new format after a successful handshake.
-            return new Peer(saved.getString("address", ""), saved.getString("token", ""),
-                    saved.getString("fingerprint", ""));
+            return new Pairings(new JSONObject().put("address", saved.getString("address", ""))
+                    .put("token", saved.getString("token", ""))
+                    .put("fingerprint", saved.getString("fingerprint", "")));
         }
-        if (!saved.contains("sealed")) return null;
+        if (!saved.contains("sealed")) return new Pairings(new JSONObject());
         Base64.Decoder decoder = Base64.getDecoder();
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         byte[] iv = decoder.decode(saved.getString("iv", ""));
         cipher.init(Cipher.DECRYPT_MODE, key(), new GCMParameterSpec(128, iv));
         byte[] clear = cipher.doFinal(decoder.decode(saved.getString("sealed", "")));
         JSONObject data = new JSONObject(new String(clear, StandardCharsets.UTF_8));
-        return new Peer(data.getString("address"), data.getString("token"), data.getString("fingerprint"));
+        return new Pairings(data);
     }
 
-    void remember(Peer peer) throws Exception {
-        JSONObject data = new JSONObject().put("address", peer.address)
-                .put("token", peer.token).put("fingerprint", peer.fingerprint());
+    void write(Pairings profiles) throws Exception {
+        if (profiles.latest() == null) {
+            clear();
+            return;
+        }
+        JSONObject data = profiles.json();
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(Cipher.ENCRYPT_MODE, key());
         byte[] encrypted = cipher.doFinal(data.toString().getBytes(StandardCharsets.UTF_8));

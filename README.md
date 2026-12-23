@@ -33,8 +33,8 @@ For a trusted external host, use the dedicated HTTPS address configured on the d
 
 Manage **Skills** and **MCP servers** from Settings on either companion. For package installs, connections, reconnects and new tool grants, review the request on the desktop. The host stores credentials and handles OAuth sign-in.
 
-Tap the puzzle piece or open **Settings → UI Libraries** to search npm, visit a package page, install a version, toggle it or uninstall it. Approve changes on Desktop. The active desktop profile shares its libraries across projects. Type `@` in Assistant to choose an enabled library.
+Tap the puzzle piece or open **Settings → Libraries**. Find Sculta WASM under **Recommended** or search npm for a package. Tap a package name to visit its npm page. You can install a version, toggle it or uninstall it. Approve changes on Desktop. The active desktop profile shares its libraries across projects. Type `@` in Assistant to choose an enabled library.
 
-Under **Library → Templates**, choose a template and enter a prompt to start without media. Save exact library versions in **Required UI libraries** and ask Assistant to update an existing template by name. [Desktop's template and library guide](https://github.com/weedeej/widixo-desktop/blob/main/docs/template-libraries.md) describes the shared behavior and Web port.
+Under **Library → Templates**, choose a template and enter a prompt to start without media. Save exact library versions in **Required libraries** and ask Assistant to update an existing template by name. [Desktop's template and library guide](https://github.com/weedeej/widixo-desktop/blob/main/docs/template-libraries.md) describes the shared behavior and proposed Web port.
 
 See [Android setup and editing](android/README.md) for pairing details. The [desktop guide](https://github.com/weedeej/widixo-desktop#web-companion-pwa) covers certificates.

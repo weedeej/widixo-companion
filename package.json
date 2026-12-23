@@ -1,6 +1,6 @@
 {
   "name": "@widixo/companion",
-  "version": "0.10.27",
+  "version": "0.10.28",
   "description": "Widixo paired Android and installable web client",
   "private": true,
   "license": "UNLICENSED",

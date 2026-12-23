@@ -33,7 +33,7 @@
     "zod": "^4.1.0"
   },
   "peerDependencies": {
-    "@widixo/core": "0.10.x"
+    "@widixo/core": "0.11.x"
   },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",

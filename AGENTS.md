@@ -12,6 +12,8 @@ Always follow the current design scheme for UI primitives and components. Reuse 
 
 For a completed product change, deliver a verified build unless the user narrows the scope. Skip version bumps, builds and restarts for documentation, instructions or tests alone unless requested.
 
+After every build, keep only the latest verified local artifacts for each target. Remove older APKs only after checking signature continuity and verifying the replacement. Preserve the current `Widixo-Companion.apk` alias, files in use, user data, signing keys and published releases.
+
 1. Coordinate the next unused patch version and lockfiles with ../widixo-desktop. Match the version, `cutline.androidVersionCode` and `cutline.bridge` in both manifests. Bump the Android code for native shell or bridge changes. Bump the bridge when the editor needs an incompatible native API.
 2. Refresh changed sibling packages with `npm ci` in affected consumers, companion before desktop. Confirm the existing Android keystore and shared update signing key are available before building.
 3. Follow ../widixo-desktop/AGENTS.md for the complete release. Its `npm run companion` command builds the APK here and packages the signed host and PWA. Create the companion ZIP separately. Use `npm run android` here for an APK-only request.

@@ -19,12 +19,22 @@ import javax.net.ssl.HttpsURLConnection;
 
 /** Called only from the native update confirmation. No URL or APK comes from the WebView. */
 final class NativeUpdate {
+    // Null only for a signed public GitHub release, which can install without a desktop.
     private final Peer source;
     final SignedUpdate.Apk apk;
 
     NativeUpdate(Peer source, SignedUpdate.Apk apk) {
         this.source = source;
         this.apk = apk;
+    }
+
+    boolean available(Desktop desktop) {
+        if (source == null) return true;
+        try {
+            return desktop.requireConnected() == source;
+        } catch (IOException disconnected) {
+            return false;
+        }
     }
 
     static byte[] download(Peer peer, String path, int limit) throws Exception {
@@ -72,8 +82,8 @@ final class NativeUpdate {
 
     void install(Context context, Desktop desktop) throws Exception {
         if (!context.getPackageManager().canRequestPackageInstalls()
-                || desktop.requireConnected() != source) throw new IOException("Update interrupted.");
-        byte[] bytes = download(source, "/updates/apk", apk.size);
+                || !available(desktop)) throw new IOException("Update interrupted.");
+        byte[] bytes = source == null ? GitHubRelease.download(apk) : download(source, "/updates/apk", apk.size);
         if (!apk.matches(bytes)) throw new IOException("Incorrect update file.");
         verifyPackage(context, bytes);
 
@@ -95,7 +105,7 @@ final class NativeUpdate {
             if (Build.VERSION.SDK_INT >= 31) flags |= PendingIntent.FLAG_MUTABLE;
             PendingIntent result = PendingIntent.getBroadcast(context, id,
                     new Intent(context, InstallResult.class), flags);
-            if (Thread.currentThread().isInterrupted() || desktop.requireConnected() != source)
+            if (Thread.currentThread().isInterrupted() || !available(desktop))
                 throw new IOException("Update interrupted.");
             session.commit(result.getIntentSender());
         } catch (Exception error) {

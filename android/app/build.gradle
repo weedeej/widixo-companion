@@ -58,7 +58,7 @@ android {
         applicationId 'com.cutline.companion'
         minSdk 26
         targetSdk 36
-        // Bump versionCode only for native shell or bridge changes.
+        // Increase versionCode for every published APK.
         versionCode releaseInfo.cutline.androidVersionCode
         versionName uiVersion
         buildConfigField 'long', 'UI_REVISION', revision.toString() + 'L'

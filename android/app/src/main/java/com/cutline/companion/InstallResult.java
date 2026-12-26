@@ -26,7 +26,7 @@ public final class InstallResult extends BroadcastReceiver {
                 }
             }
         }
-        Toast.makeText(context, "Android couldn’t update Widixo. Reconnect to try again.",
+        Toast.makeText(context, "Android couldn’t update Widixo. Reopen Widixo to try again.",
                 Toast.LENGTH_LONG).show();
     }
 }

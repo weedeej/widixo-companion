@@ -12,6 +12,7 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.MessageDigest;
@@ -72,6 +73,68 @@ public class WebBundlesTest {
         Base64.Encoder encode = Base64.getEncoder();
         return bytes(new JSONObject().put("payload", encode.encodeToString(data))
                 .put("signature", encode.encodeToString(signer.sign())).toString());
+    }
+
+    private JSONObject github(JSONObject manifest) throws Exception {
+        String version = manifest.getString("version");
+        String base = "https://github.com/weedeej/widixo-companion/releases/download/v" + version + "/";
+        String apk = "Widixo-Companion-" + version + ".apk";
+        return new JSONObject().put("tag_name", "v" + version).put("draft", false).put("prerelease", false)
+                .put("assets", new JSONArray()
+                        .put(new JSONObject().put("name", "companion-update.json").put("state", "uploaded")
+                                .put("browser_download_url", base + "companion-update.json"))
+                        .put(new JSONObject().put("name", apk).put("state", "uploaded")
+                                .put("browser_download_url", base + apk)
+                                .put("size", manifest.getJSONObject("apk").getInt("size"))
+                                .put("digest", "sha256:" + manifest.getJSONObject("apk").getString("sha256"))));
+    }
+
+    private SignedUpdate check(JSONObject metadata, byte[] manifest) throws Exception {
+        return GitHubRelease.latest(device(), (url, limit) -> {
+            if (url.equals("https://api.github.com/repos/weedeej/widixo-companion/releases/latest"))
+                return bytes(metadata.toString());
+            if (url.equals("https://github.com/weedeej/widixo-companion/releases/download/"
+                    + metadata.getString("tag_name") + "/companion-update.json")) return manifest;
+            throw new AssertionError("Unexpected release URL " + url);
+        });
+    }
+
+    @Test public void publicRelease() throws Exception {
+        JSONObject manifest = release(CURRENT + 2).put("version", "0.11.6");
+        JSONObject apk = manifest.getJSONObject("apk").put("version", "0.11.6").put("versionCode", NATIVE + 2);
+        SignedUpdate latest = check(github(manifest), sign(manifest));
+        assertTrue(latest.offersApk());
+        assertEquals("0.11.6", latest.apk.version);
+        assertTrue(latest.apk.matches(bytes("apk")));
+        assertFalse(latest.apk.matches(bytes("bad")));
+        for (int installedOrOlder : new int[]{NATIVE, NATIVE - 1}) {
+            apk.put("versionCode", installedOrOlder);
+            assertFalse(check(github(manifest), sign(manifest)).offersApk());
+        }
+
+        // Opt into a live release check only after the release has been published.
+        String expected = System.getenv("WIDIXO_VERIFY_RELEASE");
+        if (expected != null) {
+            WebBundles installed = new WebBundles(folder.getRoot().toPath(),
+                    name -> Files.newInputStream(Paths.get("../../dist", name)));
+            SignedUpdate published = GitHubRelease.latest(installed);
+            assertEquals(expected, published.apk.version);
+            assertTrue(published.apk.matches(GitHubRelease.download(published.apk)));
+        }
+    }
+
+    @Test public void rejectUnpublishedMismatchedAndUntrustedGitHubReleases() throws Exception {
+        JSONObject manifest = release(CURRENT + 2);
+        byte[] signed = sign(manifest);
+        assertThrows(IOException.class, () -> check(github(manifest).put("prerelease", true), signed));
+        assertThrows(IOException.class, () -> check(github(manifest).put("draft", true), signed));
+        JSONObject bad = github(manifest);
+        bad.getJSONArray("assets").getJSONObject(1).put("digest", "sha256:wrong");
+        assertThrows(IOException.class, () -> check(bad, signed));
+        assertThrows(IOException.class, () -> check(github(manifest), sign(manifest.put("version", "0.6.2"))));
+        JSONObject envelope = new JSONObject(new String(signed, StandardCharsets.UTF_8));
+        envelope.put("payload", Base64.getEncoder().encodeToString(bytes(manifest.toString())));
+        assertThrows(IOException.class, () -> check(github(manifest), bytes(envelope.toString())));
     }
 
     private boolean sync(WebBundles client, long revision) throws Exception {

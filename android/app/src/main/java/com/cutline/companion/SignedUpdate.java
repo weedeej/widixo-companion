@@ -21,6 +21,7 @@ final class SignedUpdate {
     private static final int MAX_UI = 32 * 1024 * 1024;
     private static final int MAX_ASSET = 8 * 1024 * 1024;
     final long revision;
+    final String version;
     final int bridge;
     final byte[] signed;
     final Map<String, Asset> files = new HashMap<>();
@@ -41,6 +42,7 @@ final class SignedUpdate {
     private SignedUpdate(byte[] signed, JSONObject meta) throws Exception {
         this.signed = signed;
         revision = meta.getLong("revision");
+        version = meta.getString("version");
         bridge = meta.getInt("bridge");
         if (meta.getInt("schema") != 1 || revision <= 0 || bridge <= 0)
             throw new IOException("Unsupported release.");

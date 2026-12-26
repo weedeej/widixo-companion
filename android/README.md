@@ -10,7 +10,7 @@ Follow the [companion setup](../README.md) to build the Android package. The des
 
 ## Connect
 
-1. Install the APK from the latest trusted kit. If you have a test APK, uninstall it first because the release APK uses a different signing certificate. This removes saved pairings and other local app data. Projects stay on Desktop. For subsequent releases choose **Update** over the existing release app. Reconnect to a kit host for signed editor updates or pair with a standalone Desktop host using the editor already on the phone.
+1. Install the APK from the [latest Companion release](https://github.com/weedeej/widixo-companion/releases/latest) or its trusted kit. If you have a test APK, uninstall it first because the release APK uses a different signing certificate. This removes saved pairings and other local app data. Projects stay on Desktop. For subsequent releases choose **Update** over the existing release app. Reconnect to a kit host for signed editor updates or pair with a standalone Desktop host using the editor already on the phone.
 2. Connect over a trusted network or private route. Close any older instance of Widixo, open the updated Windows host and select **Settings → Companion devices**. Select the adapter reachable by your phone and click **Start host**. The separate [web app](../README.md#web-companion-pwa) is optional. The Android app uses the Android address and requires no manual certificate installation.
 3. Enter the displayed address on Android. You can also enter a DNS name, IPv4 address or bracketed IPv6 address reachable over a trusted connection. The default port is 49461. External routes must pass the original desktop TLS certificate through unchanged. Leave desktop Settings open. Compare the full ten-character code on both screens. If it matches, choose **Trust and connect** for future sessions or **Allow once**. A request expires after 90 seconds.
 4. Leave the desktop running. Both devices see the same active project, including changes, history and assistant messages. The preview position, selection and active panel can differ. The paired phone can switch projects, change edits, access media and use the linked Codex account. Manage sign-in on the computer.
@@ -20,11 +20,13 @@ Guest and signed-in profiles have separate host settings and certificates. After
 
 If connection fails, check the address and adapter. A guest network may isolate devices. On Windows, check that the updated Widixo app can receive TCP connections on your trusted private network. Keep the host off public networks. Use TCP passthrough for a routed address. Android pins the exact desktop certificate, so a reverse proxy that terminates TLS will fail the pairing check.
 
-## Automatic interface updates
+## Updates
+
+On launch and when connecting, release builds check the latest stable Companion release on GitHub in the background. You can go directly to the latest APK without installing intermediate versions. This check works before pairing and sends no desktop credentials. If GitHub is unavailable, the phone can use a signed update from a paired kit host. Development builds use the local host for editor updates and do not offer APKs signed with the production certificate.
+
+Approve the download, allow installation from Widixo in Android settings if prompted, then confirm the Android installer. The phone verifies the signed manifest, APK hash, package name, signing identity and version. Ordinary editor updates do not request installation permission.
 
 After connecting, the phone checks the host for a newer editor signed by the same release key. It reuses unchanged files, verifies the rest, then tries the new editor. The update becomes active only when a project opens. If the candidate fails, Widixo falls back to the previous editor or the one in the APK. A rejected revision needs a newer release.
-
-When the native app needs an update, the phone offers the version from the paired host. Approve the download, allow installation from Widixo in Android settings if prompted, then confirm the Android installer. The package, signing identity, hash and version are checked. Ordinary editor updates do not request installation permission.
 
 ## Assistant
 

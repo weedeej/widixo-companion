@@ -52,7 +52,10 @@ public final class MainActivity extends Activity {
     private ValueCallback<Uri[]> skillPicker;
     private Peer skillPeer;
     private WebBundles web;
-    private SignedUpdate.Apk offer;
+    private NativeUpdate offer;
+    private NativeUpdate hostFallback;
+    private boolean checkingRelease;
+    private int offeredVersion = BuildConfig.VERSION_CODE;
     private NativeUpdate waitingForPermission;
     private final Runnable watchdog = () -> pairing.execute(this::restoreEditor);
 
@@ -124,6 +127,7 @@ public final class MainActivity extends Activity {
                     android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
         }
         browser.loadUrl(LocalWeb.HOME);
+        checkRelease(null);
     }
 
     // API 26–32 fallback. API 33+ uses the predictive back dispatcher above.
@@ -227,7 +231,7 @@ public final class MainActivity extends Activity {
                 byte[] raw = NativeUpdate.download(peer, "/updates/manifest", SignedUpdate.MAX_MANIFEST);
                 SignedUpdate release = raw == null ? null : web.verify(raw);
                 if (release != null) {
-                    if (release.offersApk()) offer = release.apk;
+                    if (release.offersApk()) offer = new NativeUpdate(peer, release.apk);
                     else if (release.bridge != BuildConfig.UI_BRIDGE)
                         notice("This host needs a different companion version. Check the desktop release.");
                 }
@@ -247,12 +251,33 @@ public final class MainActivity extends Activity {
                 return true;
             }
         }
-        if (offer != null) {
-            NativeUpdate update = new NativeUpdate(peer, offer);
-            offer = null;
-            runOnUiThread(() -> prompt(update));
-        }
+        NativeUpdate fallback = offer;
+        offer = null;
+        runOnUiThread(() -> checkRelease(fallback));
         return false;
+    }
+
+    // Don't hold up local pairing or the editor while checking the public release.
+    // A debug APK has a different signer, so it can only use host editor updates.
+    private void checkRelease(NativeUpdate fallback) {
+        if (BuildConfig.DEBUG || isDestroyed() || isFinishing()) return;
+        hostFallback = fallback;
+        if (checkingRelease) return;
+        checkingRelease = true;
+        commands.execute(() -> {
+            try {
+                SignedUpdate latest = GitHubRelease.latest(web);
+                runOnUiThread(() -> {
+                    checkingRelease = false;
+                    if (latest.offersApk()) prompt(new NativeUpdate(null, latest.apk));
+                });
+            } catch (Exception unavailable) {
+                runOnUiThread(() -> {
+                    checkingRelease = false;
+                    if (hostFallback != null) prompt(hostFallback);
+                });
+            }
+        });
     }
 
     private void restoreEditor() {
@@ -269,14 +294,15 @@ public final class MainActivity extends Activity {
     }
 
     private void prompt(NativeUpdate update) {
-        if (isDestroyed() || isFinishing() || waitingForPermission != null) return;
+        if (isDestroyed() || isFinishing() || waitingForPermission != null
+                || !update.available(desktop) || update.apk.versionCode <= offeredVersion) return;
+        offeredVersion = update.apk.versionCode;
         boolean allowed = getPackageManager().canRequestPackageInstalls();
         new AlertDialog.Builder(this, lightTheme ? android.R.style.Theme_Material_Light_Dialog_Alert
                 : android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle("Update Widixo to " + update.apk.version + "?")
-                .setMessage("Your paired desktop has a new Android companion. "
-                        + (allowed ? "Android will ask you to confirm installation."
-                        : "Allow installs from Widixo in Android settings, then return to confirm."))
+                .setMessage(allowed ? "Android will ask you to confirm installation."
+                        : "Allow installs from Widixo in Android settings, then return to confirm.")
                 .setNegativeButton("Later", null)
                 .setPositiveButton(allowed ? "Update" : "Open settings", (dialog, choice) -> {
                     if (allowed) install(update);
@@ -299,7 +325,7 @@ public final class MainActivity extends Activity {
             try {
                 update.install(getApplicationContext(), desktop);
             } catch (Exception error) {
-                notice("Couldn’t verify or install the update. Reconnect to try again.");
+                notice("Couldn’t verify or install the update. Reopen Widixo to try again.");
             }
         });
     }

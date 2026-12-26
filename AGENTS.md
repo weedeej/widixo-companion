@@ -4,7 +4,7 @@ Work here on the Android shell, pairing UI and installable web companion. Both c
 
 Use the sibling widixo-core checkout for shared UI and editing contracts. Refresh the installed copy with npm ci when core changes. Coordinate host protocol changes with widixo-desktop. Keep the Android application ID, signing identity and signed UI update path compatible.
 
-Run npm run android to build the sideload APK. The local signing key defaults to android/.signing/debug.jks. Keep that key private and preserve it across upgrades.
+Run `npm run android` to build the sideload APK with the dedicated Android release identity. Follow [Android signing](README.md#updates) for the external PKCS12 keystore and credentials. Debug keys are for development only. The first release using the dedicated key replaces the test signer. Users must uninstall the test APK and pair again. Preserve the dedicated key for every subsequent release. The Desktop and editor update key remains separate and unchanged.
 
 Always follow the current design scheme for UI primitives and components. Reuse the shared components, theme tokens and interaction styles in both light and dark modes.
 
@@ -17,7 +17,7 @@ After every build, keep only the latest verified local artifacts for each target
 1. Coordinate the next unused patch version and lockfiles with ../widixo-desktop. Match the version, `cutline.androidVersionCode` and `cutline.bridge` in both manifests. Bump the Android code for native shell or bridge changes. Bump the bridge when the editor needs an incompatible native API.
 2. Refresh changed sibling packages with `npm ci` in affected consumers, companion before desktop. Confirm the existing Android keystore and shared update signing key are available before building.
 3. Follow ../widixo-desktop/AGENTS.md for the complete release. Its `npm run companion` command builds the APK here and packages the signed host and PWA. Create the companion ZIP separately. Use `npm run android` here for an APK-only request.
-4. Check the APK signature against the previous release and verify the changed pairing, UI or update behavior. Check that the kit includes the matching APK and complete host folder. State whether a physical device was tested.
+4. Verify the APK certificate against the dedicated release keystore. On the initial migration confirm it differs from the former test certificate. On subsequent releases also match it against the previous release APK. Verify the changed pairing, UI or update behavior. Check that the kit includes the matching APK and complete host folder. State whether a physical device was tested.
 
 Review and commit task changes separately in each affected repo. Push to the configured branches, verify the remote commits and check working trees for leftover changes. Preserve unrelated edits and repository visibility. Link verified deliverables and report any unfinished checks. Include the APK, versioned Windows launcher and kit ZIP for a combined release.
 

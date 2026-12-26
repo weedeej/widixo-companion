@@ -3,7 +3,7 @@
   "version": "0.11.6",
   "description": "Widixo paired Android and installable web client",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/weedeej/widixo-companion.git"

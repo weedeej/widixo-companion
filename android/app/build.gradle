@@ -1,15 +1,31 @@
+import java.security.KeyStore
+import java.security.MessageDigest
+
 apply plugin: 'com.android.application'
 
-def signingKey = System.getenv('WIDIXO_ANDROID_KEYSTORE')
-def testKey = rootProject.file(signingKey ?: '.signing/debug.jks')
-if (signingKey && !testKey.isFile()) throw new GradleException('Restore the configured Android signing keystore.')
-def generateTestKey = tasks.register('generateTestKey', Exec) {
-    onlyIf { !testKey.exists() }
-    doFirst { testKey.parentFile.mkdirs() }
-    commandLine new File(System.getProperty('java.home'), 'bin/keytool'), '-genkeypair',
-            '-keystore', testKey, '-storetype', 'JKS', '-storepass', 'android',
-            '-keypass', 'android', '-alias', 'androiddebugkey', '-keyalg', 'RSA',
-            '-keysize', '2048', '-validity', '10000', '-dname', 'CN=Widixo Test'
+def signingPath = providers.environmentVariable('WIDIXO_ANDROID_KEYSTORE')
+        .getOrElse(new File(System.getProperty('user.home'), '.cutline/signing/companion.p12').path)
+def signingFile = signingPath ? rootProject.file(signingPath) : null
+def signingAlias = providers.environmentVariable('WIDIXO_ANDROID_KEY_ALIAS').getOrElse('widixo-companion')
+def signingPassword = System.getenv('WIDIXO_ANDROID_STORE_PASSWORD')
+def privateKeyPassword = System.getenv('WIDIXO_ANDROID_KEY_PASSWORD')
+def checkSideloadSigning = tasks.register('checkSideloadSigning') {
+    doLast {
+        if (!signingFile?.isFile() || !signingPassword || !signingAlias || privateKeyPassword == '') {
+            throw new GradleException('Restore the Companion release keystore and credentials. See README.md under Updates.')
+        }
+        // Aliases and paths can change, but Android upgrades require the same signer.
+        def store = KeyStore.getInstance('PKCS12')
+        signingFile.withInputStream { store.load(it, signingPassword.toCharArray()) }
+        def certificate = store.getCertificate(signingAlias)
+        if (!certificate || !store.isKeyEntry(signingAlias)) {
+            throw new GradleException('The Companion release key is missing from the configured keystore.')
+        }
+        def fingerprint = MessageDigest.getInstance('SHA-256').digest(certificate.encoded).encodeHex().toString()
+        if (fingerprint != '524ec69f5a2962b38e96f3be55d2048e4db0001f9f9a75da6026f3957096b79a') {
+            throw new GradleException('The certificate does not match the Companion release signer. Restore the release key or use :app:assembleDebug for development.')
+        }
+    }
 }
 
 def ui = rootProject.file('../dist/ui')
@@ -54,13 +70,19 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
     signingConfigs {
-        debug { storeFile testKey }
+        sideload {
+            storeFile = signingFile
+            storeType = 'PKCS12'
+            storePassword = signingPassword
+            keyAlias = signingAlias
+            keyPassword = privateKeyPassword ?: signingPassword
+        }
     }
     buildTypes {
         sideload {
             initWith release
             debuggable false
-            signingConfig signingConfigs.debug
+            signingConfig signingConfigs.sideload
         }
     }
     sourceSets {
@@ -73,6 +95,6 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.json:json:20250517'
 }
-tasks.matching { it.name in ['validateSigningDebug', 'validateSigningSideload'] }.configureEach {
-    dependsOn generateTestKey
+tasks.matching { it.name in ['preSideloadBuild', 'validateSigningSideload'] }.configureEach {
+    dependsOn checkSideloadSigning
 }

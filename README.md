@@ -17,13 +17,19 @@ Check out [widixo-core](https://github.com/weedeej/widixo-core) beside this repo
 
 The build writes the shared Companion editor to `dist/ui` and the installable web shell to `dist/web`. The PWA uses the editor assets from `dist/ui/assets`. Both clients connect to a running Desktop host for editing.
 
-For Android, install JDK 21, Android SDK platform 36 and Build Tools 35.0.0. Set `ANDROID_HOME`, then run `npm run android`. Find the result in `release/Widixo-Companion.apk`.
+For Android, install JDK 21, Android SDK platform 36 and Build Tools 35.0.0. Set `ANDROID_HOME`. For development, run `./gradlew :app:assembleDebug` in `android/` after the UI build. Gradle uses its own debug signing key. Use a separate device or emulator for debug builds because the release app has the same package ID and a different signature.
 
 ## Updates
 
-Keep the existing Android application ID and signing key for upgrades. Set `WIDIXO_ANDROID_KEYSTORE` to the existing local test keystore before building on another checkout. Without an override, new development installations generate an ignored `android/.signing/debug.jks`. This sideload configuration is for testing.
+**Moving from a test APK** requires a one-time reinstall. Android rejects in-place updates across different signing identities. Uninstall the test APK, install the release APK and pair again. Uninstalling removes local Companion data, including saved pairings. Projects remain on Desktop.
 
-To distribute the PWA and signed Android updates with a Desktop host, run `npm run companion` in the sibling Desktop checkout. For updates, both projects must use the same `WIDIXO_RELEASE_KEY` or the shared default in the user profile. Android checks for a signed UI update after pairing and uses its bundled or previously verified editor when the host has no update.
+Run `npm run android` to create `release/Widixo-Companion.apk`. Sideload builds require the dedicated Android release key and certificate. The default PKCS12 keystore is `~/.cutline/signing/companion.p12` with alias `widixo-companion`. On Windows, the npm command reads `~/.cutline/signing/companion.dpapi` when no Android signing overrides are set. This file holds the store password protected by PowerShell's `ConvertFrom-SecureString` using the current Windows user's DPAPI credentials.
+
+For another build machine, direct Gradle calls or custom signing settings, supply `WIDIXO_ANDROID_STORE_PASSWORD` through a secret manager. Set `WIDIXO_ANDROID_KEYSTORE` and `WIDIXO_ANDROID_KEY_ALIAS` to override the file and alias. The key password defaults to the store password unless `WIDIXO_ANDROID_KEY_PASSWORD` is set.
+
+Back up the keystore and its passwords separately outside Git. The DPAPI file is tied to the Windows profile. Restore the dedicated release key on a new machine. Sideload builds check the certificate even when the path or alias changes. Use `apksigner verify --print-certs release/Widixo-Companion.apk` to confirm the signer certificate SHA-256 digest matches `524ec69f5a2962b38e96f3be55d2048e4db0001f9f9a75da6026f3957096b79a`. Development builds use `:app:assembleDebug` and do not require this key.
+
+To distribute the PWA and signed Android updates with a Desktop host, run `npm run companion` in the sibling Desktop checkout. The update manifests use a separate signing key shared by both projects through `WIDIXO_RELEASE_KEY` or the shared default in the user profile. Keep that key unchanged when migrating Android signing. Android checks for a signed UI update after pairing and uses its bundled or previously verified editor when the host has no update.
 
 ## Web companion (PWA)
 
@@ -38,3 +44,7 @@ Tap the puzzle piece or open **Settings → Libraries**. Find `sculta-3d` under 
 Under **Library → Templates**, choose a template and enter a prompt to start without media. Save exact library versions in **Required libraries** and ask Assistant to update an existing template by name. [Desktop's template and library guide](https://github.com/weedeej/widixo-desktop/blob/main/docs/template-libraries.md) describes the shared behavior and proposed Web port.
 
 See [Android setup and editing](android/README.md) for pairing details. The [desktop guide](https://github.com/weedeej/widixo-desktop#web-companion-pwa) covers certificates.
+
+## License
+
+The [MIT license](LICENSE) covers Widixo Companion’s original code. Third-party dependencies and assets retain their own licenses.

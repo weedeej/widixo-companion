@@ -2,6 +2,8 @@
 
 # Widixo Companion
 
+[![All-time downloads · View the latest Widixo Companion release](https://img.shields.io/github/downloads/weedeej/widixo-companion/total?label=all-time%20downloads)](https://github.com/weedeej/widixo-companion/releases/latest "View the latest Widixo Companion release")
+
 The Android app and installable web companion control a paired [Widixo desktop](https://github.com/weedeej/widixo-desktop). The host stores the project and handles assistant work, media analysis, custom scripts and renders. The standalone browser editor is a separate application.
 
 Download the APK or the complete Windows host kit from the [latest Companion release](https://github.com/weedeej/widixo-companion/releases/latest). An existing Desktop installation can pair with the APK. The kit also hosts the PWA and signed editor updates.
